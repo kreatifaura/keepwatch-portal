@@ -1,0 +1,3 @@
+# Accepted privacy-scan findings
+# Deliberately outside 100.64.0.0/10 in an allowlist test
+public-ip:100.128.0.1

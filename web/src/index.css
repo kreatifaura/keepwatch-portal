@@ -1,0 +1,57 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+
+@theme {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-crit: var(--crit);
+  --color-crit-bg: var(--crit-bg);
+  --color-unk: var(--unk);
+  --color-unk-bg: var(--unk-bg);
+  --color-live: var(--live);
+}
+
+:root {
+  --bg: #0d1117; --panel: #161b22; --sunken: #0a0e13; --line: #263040;
+  --ink: #e6edf3; --muted: #9aa7b4; --accent: #1f6feb; --accent-ink: #ffffff;
+  --ok: #8ec5ff; --ok-bg: #10243d; --warn: #ffc46b; --warn-bg: #3a2a0e;
+  --crit: #ff8a78; --crit-bg: #3d1712; --unk: #c9d1d9; --unk-bg: #2a3340; --live: #4cc38a;
+  color-scheme: dark;
+}
+
+/* Light: when the system prefers it (unless Dark is chosen), or when Light is chosen. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f6f8fa; --panel: #ffffff; --sunken: #eef1f4; --line: #d0d7de;
+    --ink: #1f2328; --muted: #57606a; --accent: #0969da; --accent-ink: #ffffff;
+    --ok: #0a4f9e; --ok-bg: #ddf0ff; --warn: #8a4b00; --warn-bg: #fff1d6;
+    --crit: #a4161a; --crit-bg: #ffe3df; --unk: #424a53; --unk-bg: #e6e9ed; --live: #1a7f37;
+    color-scheme: light;
+  }
+}
+
+:root[data-theme="light"] {
+  --bg: #f6f8fa; --panel: #ffffff; --sunken: #eef1f4; --line: #d0d7de;
+  --ink: #1f2328; --muted: #57606a; --accent: #0969da; --accent-ink: #ffffff;
+  --ok: #0a4f9e; --ok-bg: #ddf0ff; --warn: #8a4b00; --warn-bg: #fff1d6;
+  --crit: #a4161a; --crit-bg: #ffe3df; --unk: #424a53; --unk-bg: #e6e9ed; --live: #1a7f37;
+  color-scheme: light;
+}
+
+html, body { background: var(--bg); color: var(--ink); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+.hatch { background: repeating-linear-gradient(135deg, var(--unk-bg) 0 6px, transparent 6px 12px); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
