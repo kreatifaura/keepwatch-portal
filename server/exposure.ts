@@ -11,7 +11,7 @@ import { latestSnapshot } from './store.ts'
 import type { Sender } from './watch.ts'
 
 /**
- * Outside-in checks of the Guardian host's public hostnames, from the portal
+ * Outside-in checks of the monitored host's public hostnames, from the portal
  * host. Each probe is one GET / over HTTPS and one over HTTP, never following
  * redirects, so it sees what an anonymous visitor sees. Nothing is changed.
  */
@@ -103,7 +103,7 @@ export function selectHosts(cfg: Config, inventory: string[]): string[] {
   return [...names].filter((h) => HOST_NAME.test(h)).sort().slice(0, 200)
 }
 
-/** Hostnames in the snapshot's `routers` view, if Guardian sends one. */
+/** Hostnames in the snapshot's `routers` view, if Keepwatch sends one. */
 export function inventoryHosts(db: DB): string[] {
   const routers = (latestSnapshot(db)?.snapshot.views as Record<string, unknown> | undefined)?.routers as
     | { routers?: { hosts?: unknown }[] }

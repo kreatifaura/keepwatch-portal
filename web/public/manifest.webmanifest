@@ -1,6 +1,6 @@
 {
   "name": "Keepwatch",
-  "short_name": "Guardian",
+  "short_name": "Keepwatch",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0d1117",

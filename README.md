@@ -2,7 +2,7 @@
 
 A read-only web dashboard for one host monitored by Keepwatch, a
 read-only host monitoring and alerting suite. The host pushes a
-signed snapshot of what Guardian sees every 30 seconds. The portal checks the
+signed snapshot of what Keepwatch sees every 30 seconds. The portal checks the
 signature, keeps the history, and shows it on a laptop or phone. If the
 snapshots stop, it alerts you on Telegram.
 
@@ -26,15 +26,15 @@ an HTTPS reverse proxy.
 | Access & identity | SSH and identity-provider sign-ins |
 | Bans | Permanent and Fail2Ban ban lists |
 | Exposure | Outside-in checks of your public hostnames (optional, see below) |
-| Network (UniFi) | UniFi devices and network, if Guardian monitors them |
+| Network (UniFi) | UniFi devices and network, if Keepwatch monitors them |
 | Backups | Backup runs and checks |
 | Delivery & reports | Alert delivery and daily reports |
-| Settings, System & releases, Audit log | Guardian's settings and versions, and the portal's own audit log (sign-ins, incident notes, exposure findings, watch alerts) |
+| Settings, System & releases, Audit log | Keepwatch's settings and versions, and the portal's own audit log (sign-ins, incident notes, exposure findings, watch alerts) |
 
 ## Requirements
 
 - A server running Keepwatch with its portal feed enabled (see
-  [Connect the Guardian host](#connect-the-guardian-host)). The host needs a
+  [Connect the monitored host](#connect-the-monitored-host)). The host needs a
   fixed outbound IPv4 address, because the portal only accepts snapshots
   from addresses you list.
 - A machine for the portal: Docker, or Node.js 24 or later.
@@ -60,7 +60,7 @@ it:
 | Port | What | Reached by |
 |---|---|---|
 | 3000 | Web UI | You, through the proxy |
-| 3001 | Snapshot ingest (`POST /ingest`) only | The Guardian host, through the proxy |
+| 3001 | Snapshot ingest (`POST /ingest`) only | The monitored host, through the proxy |
 | 3002 | Web UI for `TAILSCALE_HOSTS` only (optional) | Tailscale Serve |
 
 Each port serves only its own job: the UI ports never accept snapshots, and
@@ -77,9 +77,9 @@ can add more passkeys later while signed in.
 example: Coolify, Authentik forward auth for the everyday address, and
 Tailscale Serve as a break-glass address.
 
-## Connect the Guardian host
+## Connect the monitored host
 
-On the Guardian host, as root, create the feed's signing key. The private key
+On the monitored host, as root, create the feed's signing key. The private key
 never leaves the host; the portal only gets the public half.
 
 ```bash
@@ -89,10 +89,10 @@ sudo openssl pkey -in /etc/keepwatch/portal-feed.key -pubout
 
 Put the printed public key in the portal's `FEED_PUBLIC_KEY`, choose a host
 id (up to 32 lowercase letters, digits and dashes) for `FEED_HOST_ID`, and put the
-host's outbound IPv4 in `INGEST_ALLOWED_IPS`. Then give Guardian the same host
+host's outbound IPv4 in `INGEST_ALLOWED_IPS`. Then give Keepwatch the same host
 id and the portal's ingest URL, and start the `keepwatch-portal-feed` and
-`keepwatch-portal-push` timers. Guardian's portal-feed runbook
-(`docs/runbooks/10-portal-feed.md` in the Guardian repository) has the exact
+`keepwatch-portal-push` timers. Keepwatch's portal-feed runbook
+(`docs/runbooks/10-portal-feed.md` in the `keepwatch` repository) has the exact
 commands, and the snapshot format is in
 [contract/portal-snapshot-contract.md](contract/portal-snapshot-contract.md).
 
@@ -105,7 +105,7 @@ them with comments. The portal refuses to start when a value is invalid.
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `FEED_PUBLIC_KEY` | The Guardian host's Ed25519 public key (PEM, or its base64) | required |
+| `FEED_PUBLIC_KEY` | The monitored host's Ed25519 public key (PEM, or its base64) | required |
 | `FEED_HOST_ID` | The host id the snapshots must carry | required |
 | `INGEST_ALLOWED_IPS` | Addresses or CIDR ranges allowed to send snapshots, comma-separated. Empty accepts none | empty |
 | `TRUST_PROXY` | Read the client address from the proxy's `X-Real-Ip`. Set `true` only when ingest is reachable solely through that proxy | `false` |
@@ -114,9 +114,9 @@ them with comments. The portal refuses to start when a value is invalid.
 | `AUTHENTIK_HOSTS`, `AUTHENTIK_USERNAME` | Hostnames that must arrive through Authentik forward auth as this user | off |
 | `TAILSCALE_HOSTS`, `TAILSCALE_LOGIN`, `TAILNET_PORT` | Hostnames that must arrive through Tailscale Serve with this login, on their own port | off, `3002` |
 | `SETUP_TOKEN` | Registers the first passkey on each address; remove after setup | unset |
-| `WATCH_TELEGRAM_BOT_TOKEN`, `WATCH_TELEGRAM_CHAT_ID` | Telegram bot for the portal's own alerts. Use a different bot from Guardian's, so one failure can't silence both | off |
+| `WATCH_TELEGRAM_BOT_TOKEN`, `WATCH_TELEGRAM_CHAT_ID` | Telegram bot for the portal's own alerts. Use a different bot from Keepwatch's, so one failure can't silence both | off |
 | `WATCH_SILENCE_SECONDS` | Alert when no valid snapshot has arrived for this long | `180` |
-| `PROBE_HOSTS`, `PROBE_DOMAINS` | Turn on exposure checks for these hostnames, or for hostnames in these domains taken from Guardian's proxy routers | off |
+| `PROBE_HOSTS`, `PROBE_DOMAINS` | Turn on exposure checks for these hostnames, or for hostnames in these domains taken from Keepwatch's proxy routers | off |
 | `PROBE_AUTH_HOSTS`, `PROBE_PUBLIC_HOSTS`, `PROBE_INTERVAL_SECONDS` | Your sign-in hostnames, hostnames meant to be public, and how often to check | none, none, `600` |
 | `DISPLAY_TIMEZONE`, `DISPLAY_LOCALE` | Time zone (IANA name) and locale for times in the UI and alerts | `UTC`, `en-GB` |
 | `DATA_DIR`, `SNAPSHOT_RETENTION_HOURS`, `METRIC_RETENTION_DAYS` | Where data is kept, and for how long | `/data`, `48`, `90` |
@@ -130,7 +130,7 @@ private addresses are not probed.
 
 ## Security model
 
-- **Nothing listens on the Guardian host.** It pushes outbound, and the
+- **Nothing listens on the monitored host.** It pushes outbound, and the
   portal holds only the public key. A compromised portal can neither reach
   the host nor forge snapshots.
 - **Ingest** accepts a snapshot only when all of these hold: it comes from an
@@ -141,10 +141,10 @@ private addresses are not probed.
   on that port. It can require an upstream identity per hostname (Authentik or
   Tailscale) and always requires a passkey. A session only works on the
   hostname where it was created.
-- **Read-only.** The portal never changes the Guardian host. Planned changes
+- **Read-only.** The portal never changes the monitored host. Planned changes
   will be proposals that you apply on the host yourself.
 
-Not covered: keeping the portal itself available, a compromised Guardian host
+Not covered: keeping the portal itself available, a compromised Keepwatch host
 (it signs whatever it sees), and protecting the portal's machine beyond what
 your proxy and firewall do.
 
@@ -161,7 +161,7 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 - **No user accounts.** Access is passkeys per address, plus the optional
   Authentik or Tailscale layer.
 - **Monitors nothing on its own,** apart from the exposure checks and the
-  "snapshots stopped" alert. Everything else comes from Guardian.
+  "snapshots stopped" alert. Everything else comes from Keepwatch.
 
 ## Development
 
@@ -191,7 +191,7 @@ SETUP_TOKEN=local-development-setup-token-000 npm start
 | `server/watch.ts` | "Snapshots stopped" alert |
 | `server/exposure.ts` | Exposure checks |
 | `web/` | React app |
-| `test/` | Vitest; `fixtures/envelope.json` is real output of Guardian's feed |
+| `test/` | Vitest; `fixtures/envelope.json` is real output of Keepwatch's feed |
 
 ## License
 

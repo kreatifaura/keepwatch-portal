@@ -204,7 +204,7 @@ export function authApp(db: DB, cfg: Config) {
       rpName: 'Keepwatch Portal',
       rpID: origin.rpId,
       userName: 'operator',
-      userDisplayName: 'Guardian operator',
+      userDisplayName: 'Keepwatch operator',
       userID: USER_ID,
       attestationType: 'none',
       excludeCredentials: existing.map((e) => ({

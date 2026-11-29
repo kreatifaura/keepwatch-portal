@@ -94,7 +94,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <header className="flex items-center justify-between px-4 pt-4 md:hidden">
         <div className="flex items-center gap-2">
           <Shield />
-          <strong>Guardian</strong>
+          <strong>Keepwatch</strong>
         </div>
         <div className="flex items-center gap-2">
           <FeedPill />

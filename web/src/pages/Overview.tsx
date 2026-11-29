@@ -21,7 +21,7 @@ export function Overview() {
 
   return (
     <>
-      <PageHeader title="Posture" subtitle="Read-only view of persisted Guardian observations.">
+      <PageHeader title="Posture" subtitle="Read-only view of persisted Keepwatch observations.">
         <div className="hidden md:block">
           <FeedPill />
         </div>
@@ -93,7 +93,7 @@ export function Overview() {
               {s.views.backup?.backup_age_hours != null ? `Last backup ${num(s.views.backup.backup_age_hours, 1)} h ago` : 'Backup age unknown'}
             </span>
             <span className="text-sm text-muted">
-              Restore {s.views.backup?.restore_verified ? 'verified' : 'not verified by Guardian'} · log rotation {s.views.backup?.logrotate_check?.toLowerCase() ?? 'unknown'}
+              Restore {s.views.backup?.restore_verified ? 'verified' : 'not verified by Keepwatch'} · log rotation {s.views.backup?.logrotate_check?.toLowerCase() ?? 'unknown'}
             </span>
           </Card>
 

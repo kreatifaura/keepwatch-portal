@@ -34,7 +34,7 @@ export function apiApp(
     })
   })
 
-  // Re-run the outside-in checks now. Read-only towards the Guardian host; at most once a minute.
+  // Re-run the outside-in checks now. Read-only towards the monitored host; at most once a minute.
   app.post('/exposure/run', async (c) => {
     if (!runExposure || !probesEnabled(cfg)) return c.json({ error: 'probes_disabled' }, 409)
     const now = clock()

@@ -116,7 +116,7 @@ export function Traffic() {
   const h = s.views.traffic?.previous_24h
   return (
     <>
-      <PageHeader title="Edge traffic" subtitle="Traefik access log, as assessed by Guardian." />
+      <PageHeader title="Edge traffic" subtitle="Traefik access log, as assessed by Keepwatch." />
       <Card title="Active alerts" status={areas(s).find((a) => a.id === 'traffic')?.status}>
         <ActiveList view={s.views.traffic} />
       </Card>
@@ -255,12 +255,12 @@ export function Backups() {
             ['Age', b?.backup_age_hours != null ? `${num(b.backup_age_hours, 1)} h` : 'unknown'],
             ['Active backup incidents', num(b?.backup_active_incidents)],
             ['Log rotation check', b?.logrotate_check ?? 'unknown'],
-            ['Restore verified by Guardian', b?.restore_verified ? 'yes' : 'no'],
+            ['Restore verified by Keepwatch', b?.restore_verified ? 'yes' : 'no'],
           ]}
         />
       </Card>
       <Note>
-        Guardian verifies payload checksums against the manifest. That proves the files are intact, not that they restore;
+        Keepwatch verifies payload checksums against the manifest. That proves the files are intact, not that they restore;
         restore rehearsals are separate operator runs.
       </Note>
     </>

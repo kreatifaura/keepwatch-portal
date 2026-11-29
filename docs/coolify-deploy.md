@@ -5,8 +5,8 @@
 | Address | Who uses it | Path | Checks |
 |---|---|---|---|
 | `https://portal.example.com` | You, every day | Coolify Traefik → Authentik forward auth → portal :3000 | Authentik sign-in, then portal passkey |
-| `https://portal-host.<tailnet>.ts.net` | You, break-glass (the Guardian host or Authentik down) | Tailscale Serve → `127.0.0.1:3002` | Tailscale identity + device, then portal passkey |
-| `https://ingest.example.com:8443/ingest` | The Guardian host only | Coolify Traefik `:8443` → portal :3001 | Guardian host IP allowlist, Ed25519 signature |
+| `https://portal-host.<tailnet>.ts.net` | You, break-glass (the monitored host or Authentik down) | Tailscale Serve → `127.0.0.1:3002` | Tailscale identity + device, then portal passkey |
+| `https://ingest.example.com:8443/ingest` | The monitored host only | Coolify Traefik `:8443` → portal :3001 | Keepwatch host IP allowlist, Ed25519 signature |
 
 Port 3001 serves only ingest; ports 3000 and 3002 never accept snapshots. Each
 route has its own listener: port 3000 (Traefik) answers only the public
@@ -32,16 +32,16 @@ port mapping from 3000 to 3002 (sections 6 and 7), then redeploy.
 | `portal` | A | The portal host's public IPv4 | 300 |
 | `ingest` | A | The portal host's public IPv4 | 300 |
 
-Route 53 does not proxy, so the Guardian host's real IP reaches the ingest allowlist.
+Route 53 does not proxy, so the monitored host's real IP reaches the ingest allowlist.
 Both certificates come from Coolify's existing Let's Encrypt HTTP challenge.
 
 ## 2. Network allowlist on the portal host
 
-Three layers restrict `:8443` to the Guardian host's outbound IPv4:
+Three layers restrict `:8443` to the monitored host's outbound IPv4:
 
 | Layer | Where |
 |---|---|
-| OCI security list | Ingress rule: stateful, TCP, source `<Guardian host IPv4>/32`, destination port `8443` |
+| OCI security list | Ingress rule: stateful, TCP, source `<Keepwatch host IPv4>/32`, destination port `8443` |
 | Traefik | `guardian-ingest-ip` allowlist middleware (labels in section 7) |
 | Portal | `INGEST_ALLOWED_IPS` |
 
@@ -57,7 +57,7 @@ host-level layer, use Docker's `DOCKER-USER` chain, and persist it yourself
 because it is lost on reboot:
 
 ```bash
-sudo iptables -I DOCKER-USER -p tcp -m conntrack --ctorigdstport 8443 ! -s <Guardian host IPv4> -j DROP
+sudo iptables -I DOCKER-USER -p tcp -m conntrack --ctorigdstport 8443 ! -s <Keepwatch host IPv4> -j DROP
 ```
 
 ## 3. Coolify proxy
@@ -76,7 +76,7 @@ tls:
       minVersion: VersionTLS13
 ```
 
-## 4. Authentik (on the Guardian host, `auth.example.com`)
+## 4. Authentik (on the monitored host, `auth.example.com`)
 
 1. Applications → Providers → Create → **Proxy Provider**.
    - Name: `Keepwatch Portal`
@@ -120,12 +120,12 @@ version>` (match the server version exactly).
   traefik.http.services.guardian-outpost.loadbalancer.server.port=9000
   ```
 
-If the Guardian host is down the outpost cannot complete new sign-ins and `portal`
+If the monitored host is down the outpost cannot complete new sign-ins and `portal`
 fails closed. That is expected: use the break-glass address.
 
 ## 6. Tailscale (break-glass)
 
-1. Install Tailscale on the portal host, your laptop and your phone. The Guardian host
+1. Install Tailscale on the portal host, your laptop and your phone. The monitored host
    does **not** join. In the admin console enable MagicDNS and HTTPS
    certificates, and disable key expiry for the portal host.
 2. Note the portal host's name (`portal-host.<tailnet>.ts.net`) and your login as
@@ -170,7 +170,7 @@ devices; the portal checks it. Tagged devices do not send it and are refused.
    traefik.http.routers.guardian-ingest.tls.options=tls13@file
    traefik.http.routers.guardian-ingest.middlewares=guardian-ingest-ip
    traefik.http.routers.guardian-ingest.service=guardian-ingest
-   traefik.http.middlewares.guardian-ingest-ip.ipallowlist.sourcerange=<Guardian host IPv4>/32
+   traefik.http.middlewares.guardian-ingest-ip.ipallowlist.sourcerange=<Keepwatch host IPv4>/32
    traefik.http.services.guardian-ingest.loadbalancer.server.port=3001
    ```
 
@@ -179,8 +179,8 @@ devices; the portal checks it. Tagged devices do not send it and are refused.
 
 6. Environment variables: copy `.env.example`. Secrets:
    `WATCH_TELEGRAM_BOT_TOKEN`, `SETUP_TOKEN`. Set:
-   - `FEED_PUBLIC_KEY` from the Guardian host (Guardian runbook 10).
-   - `INGEST_ALLOWED_IPS` = the Guardian host outbound IPv4.
+   - `FEED_PUBLIC_KEY` from the monitored host (Keepwatch runbook 10).
+   - `INGEST_ALLOWED_IPS` = the monitored host outbound IPv4.
    - `PORTAL_ORIGINS=https://portal.example.com,https://portal-host.<tailnet>.ts.net`
    - `AUTHENTIK_HOSTS=portal.example.com`, `AUTHENTIK_USERNAME=<your Authentik username>`
    - `TAILSCALE_HOSTS=portal-host.<tailnet>.ts.net`, `TAILSCALE_LOGIN=<your tailnet login>`
@@ -215,12 +215,12 @@ Passkeys belong to one hostname, so each address needs its own.
 
 ## 9. Verify
 
-- From the Guardian host: `curl -sS https://ingest.example.com:8443/healthz` returns
+- From the monitored host: `curl -sS https://ingest.example.com:8443/healthz` returns
   `{"ok":true}`. From any other network, `nc -vz -w 5 ingest.example.com 8443`
   times out; if it succeeds, a rule is still open to everyone.
 - `https://portal.example.com` in a private window goes to Authentik first;
   after Authentik, the portal asks for its passkey.
 - Break-glass: with Tailscale on, the tailnet address works without Authentik;
   with Tailscale off, it does not resolve to anything you can reach.
-- Stop the push timer on the Guardian host for four minutes: the watch bot alerts,
+- Stop the push timer on the monitored host for four minutes: the watch bot alerts,
   and alerts again when it resumes.

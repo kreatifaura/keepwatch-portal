@@ -16,7 +16,7 @@ export function Incidents() {
 
   return (
     <>
-      <PageHeader title="Incidents" subtitle="Derived from Guardian's persisted alerts in each snapshot.">
+      <PageHeader title="Incidents" subtitle="Derived from Keepwatch's persisted alerts in each snapshot.">
         <div role="group" aria-label="Filter" className="flex gap-2">
           {(['open', 'all'] as const).map((f) => (
             <button
@@ -115,7 +115,7 @@ export function IncidentDetail() {
               ['Coverage', i.partial ? 'partial — values may undercount' : 'complete'],
             ]}
           />
-          <Note>Guardian observes and alerts only. It does not block. Notes and acknowledgements stay in this portal.</Note>
+          <Note>Keepwatch observes and alerts only. It does not block. Notes and acknowledgements stay in this portal.</Note>
         </Card>
         <Card title="Notes">
           {data.notes.length ? (
