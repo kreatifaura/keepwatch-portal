@@ -90,7 +90,7 @@ export function overall(latest: Latest | undefined): Overall {
     return {
       status: 'UNKNOWN',
       headline: 'Feed is silent — data below is not current',
-      detail: `Last signed snapshot ${Math.round((latest.age ?? 0) / 60)} min ago. Check ${latest.hostId ?? 'the Guardian host'} directly.`,
+      detail: `Last signed snapshot ${Math.round((latest.age ?? 0) / 60)} min ago. Check ${latest.hostId ?? 'the monitored host'} directly.`,
       items: [],
     }
   }

@@ -15,7 +15,7 @@ export function Settings() {
     <>
       <PageHeader title="Settings" subtitle="Live values from the last signed snapshot." />
       <Note>
-        Read-only for now. Editing will create a change proposal that you apply on the Guardian host with
+        Read-only for now. Editing will create a change proposal that you apply on the monitored host with
         <code className="mx-1 font-mono">sudo keepwatch-config apply</code>(milestone M3). The portal never writes to the host.
       </Note>
       <Card title={`Host thresholds · security.json · ${s.config.security?.interface ?? ''}`}>

@@ -213,7 +213,7 @@ export function Bans() {
   const [country, setCountry] = useState('')
 
   const snapshot = latest?.snapshot
-  const host = latest?.hostId ?? snapshot?.host_id ?? 'the Guardian host'
+  const host = latest?.hostId ?? snapshot?.host_id ?? 'the monitored host'
   if (!snapshot) return <Empty>No snapshot received yet.</Empty>
   const view: BansView | undefined = snapshot.views.bans
   if (!view || view.error || view.state === 'UNKNOWN' || !view.permanent || !view.temporary) {
@@ -221,8 +221,8 @@ export function Bans() {
       <>
         <PageHeader title="Bans" subtitle={`Addresses ${host} blocks. Read-only.`} />
         <Note>
-          Ban lists are not in the snapshot yet. They appear once the Guardian release with <code>keepwatch-ban-collector</code> is
-          installed on {host} and its timer is enabled (Guardian runbook 10, “Ban lists”).
+          Ban lists are not in the snapshot yet. They appear once the Keepwatch release with <code>keepwatch-ban-collector</code> is
+          installed on {host} and its timer is enabled (Keepwatch runbook 10, “Ban lists”).
         </Note>
       </>
     )
@@ -312,7 +312,7 @@ export function Bans() {
           />
         )}
         {permanent.truncated && <p className="text-xs text-muted">Only the newest {num(permanent.entries?.length)} are sent; country counts include all {num(permanent.total)}.</p>}
-        <p className="text-xs text-muted">“First seen” is when Guardian first saw the entry in the set, not when it was added.</p>
+        <p className="text-xs text-muted">“First seen” is when Keepwatch first saw the entry in the set, not when it was added.</p>
       </Card>
 
       <Card

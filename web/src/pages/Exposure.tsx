@@ -110,7 +110,7 @@ export function Exposure() {
   const latest = useLatest().data
   const client = useQueryClient()
   const [error, setError] = useState<string | null>(null)
-  const host = latest?.hostId ?? 'the Guardian host'
+  const host = latest?.hostId ?? 'the monitored host'
   const routersView = latest?.snapshot?.views.routers
   const routers = routersView?.routers ?? []
 
@@ -177,7 +177,7 @@ export function Exposure() {
       {!data.enabled ? (
         <Note>
           Exposure checks are off. Set <code>PROBE_HOSTS</code> (hostnames to check) or <code>PROBE_DOMAINS</code> (check every
-          hostname from Guardian's router list under these domains) in the portal's environment, plus <code>PROBE_AUTH_HOSTS</code>{' '}
+          hostname from Keepwatch's router list under these domains) in the portal's environment, plus <code>PROBE_AUTH_HOSTS</code>{' '}
           (your sign-in hostnames) and <code>PROBE_PUBLIC_HOSTS</code> (hostnames allowed to answer without the proxy's sign-in: public sites, or apps with their own login).
         </Note>
       ) : (
@@ -195,7 +195,7 @@ export function Exposure() {
               following redirects. Nothing on {host} is changed.
               {routersView
                 ? ' Pangolin puts Badger in front of every resource; only the outside check shows whether SSO is actually on.'
-                : ' Router details appear once Guardian sends its router list.'}
+                : ' Router details appear once Keepwatch sends its router list.'}
             </p>
           </Card>
 
@@ -257,7 +257,7 @@ export function Exposure() {
       {unprobedNoAuth.length > 0 && (
         <Card title="Routers without sign-in, not checked from outside" status="WARNING">
           <p className="text-sm text-muted">
-            Guardian reports these Traefik routers with no authentication middleware, and their hostnames are not in the probe list.
+            Keepwatch reports these Traefik routers with no authentication middleware, and their hostnames are not in the probe list.
             Check that each is meant to be public.
           </p>
           <ul className="flex flex-col divide-y divide-line text-sm">
