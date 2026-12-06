@@ -8,6 +8,11 @@ snapshots stop, it alerts you on Telegram.
 
 It never connects to the monitored host and cannot change it.
 
+For operators who already run Guardian Portal, a Keepwatch agent can also
+send its signed snapshots to that portal as an additional site. This
+repository is the standalone single-feed Keepwatch Portal distribution.
+See the [Guardian Portal multi-site runbook](https://github.com/kreatifaura/gml-guardian-portal/blob/main/docs/multi-site.md).
+
 ## Who this is for
 
 You run Keepwatch on a Linux server and want to see its state without
