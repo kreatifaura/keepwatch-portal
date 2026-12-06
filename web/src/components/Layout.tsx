@@ -79,7 +79,7 @@ export function Layout({ children }: { children: ReactNode }) {
           >
             {item.label}
             {item.to === '/incidents' && count > 0 && (
-              <span className="rounded-full bg-warn-bg px-2 text-xs text-warn">{count}</span>
+              <span className="rounded-full bg-warn-bg px-2 text-xs text-warn">{count} to review</span>
             )}
           </NavLink>
         ))}

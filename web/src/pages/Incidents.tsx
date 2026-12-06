@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Badge, Card, Empty, Note, PageHeader, Rows } from '../components/ui.tsx'
 import { api, post, useIncidents, useLatest, type Incident } from '../lib/api.ts'
@@ -11,7 +11,9 @@ function status(i: Incident) {
 }
 
 export function Incidents() {
-  const [filter, setFilter] = useState<'needs-review' | 'open' | 'all'>('needs-review')
+  const [params, setParams] = useSearchParams()
+  const requestedFilter = params.get('status')
+  const filter = requestedFilter === 'open' || requestedFilter === 'all' ? requestedFilter : 'needs-review'
   const { data } = useIncidents(filter)
 
   return (
@@ -23,7 +25,7 @@ export function Incidents() {
               key={f}
               type="button"
               aria-pressed={filter === f}
-              onClick={() => setFilter(f)}
+              onClick={() => setParams(f === 'needs-review' ? {} : { status: f })}
               className={`min-h-10 rounded-lg border px-4 text-sm ${filter === f ? 'border-accent bg-ok-bg' : 'border-line bg-panel text-muted'}`}
             >
               {f === 'needs-review' ? 'Needs review' : f === 'open' ? 'Open' : 'All'}

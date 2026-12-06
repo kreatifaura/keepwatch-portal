@@ -52,8 +52,8 @@ export function Overview() {
           )}
         </div>
         {(open?.incidents.length ?? 0) > 0 && (
-          <Link to="/incidents" className="min-h-11 content-center self-start rounded-lg bg-accent px-4 text-sm font-semibold text-accent-ink sm:self-center">
-            Review incidents
+          <Link to="/incidents?status=open" className="min-h-11 content-center self-start rounded-lg bg-accent px-4 text-sm font-semibold text-accent-ink sm:self-center">
+            View open incidents
           </Link>
         )}
       </section>
@@ -120,7 +120,7 @@ export function Overview() {
         </div>
       )}
 
-      <Card title="Open incidents" action={<Link to="/incidents" className="text-sm text-accent">All incidents</Link>}>
+      <Card title="Open incidents" action={<Link to="/incidents?status=all" className="text-sm text-accent">All incidents</Link>}>
         {open?.incidents.length ? (
           <ul className="flex flex-col divide-y divide-line">
             {open.incidents.map((i) => (
@@ -132,6 +132,7 @@ export function Overview() {
                       {i.source === 'security' ? 'Host' : 'Traffic'} · {label(i.key)}
                     </span>
                   </span>
+                  {i.acks ? <span className="text-xs text-muted">Acknowledged</span> : null}
                   <span className="font-mono text-sm text-muted">
                     since {dateTime(i.opened_at)} · peak {withUnit(i.key, i.peak)}
                   </span>
