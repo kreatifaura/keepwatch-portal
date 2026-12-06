@@ -246,7 +246,7 @@ export function useMetrics(names: string[], hours: number) {
   })
 }
 
-export function useIncidents(status: 'open' | 'all') {
+export function useIncidents(status: 'needs-review' | 'open' | 'all') {
   return useQuery({
     queryKey: ['incidents', status],
     queryFn: () => api<{ incidents: Incident[] }>(`/api/incidents?status=${status}`),

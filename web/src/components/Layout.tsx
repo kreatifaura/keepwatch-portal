@@ -53,9 +53,9 @@ export function FeedPill() {
 }
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { data: open } = useIncidents('open')
+  const { data: needsReview } = useIncidents('needs-review')
   const { data: latest } = useLatest()
-  const count = open?.incidents.length ?? 0
+  const count = needsReview?.incidents.length ?? 0
   const release = latest?.snapshot?.release
 
   return (

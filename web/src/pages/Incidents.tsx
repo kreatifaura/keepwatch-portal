@@ -11,14 +11,14 @@ function status(i: Incident) {
 }
 
 export function Incidents() {
-  const [filter, setFilter] = useState<'open' | 'all'>('open')
+  const [filter, setFilter] = useState<'needs-review' | 'open' | 'all'>('needs-review')
   const { data } = useIncidents(filter)
 
   return (
     <>
       <PageHeader title="Incidents" subtitle="Derived from Keepwatch's persisted alerts in each snapshot.">
         <div role="group" aria-label="Filter" className="flex gap-2">
-          {(['open', 'all'] as const).map((f) => (
+          {(['needs-review', 'open', 'all'] as const).map((f) => (
             <button
               key={f}
               type="button"
@@ -26,7 +26,7 @@ export function Incidents() {
               onClick={() => setFilter(f)}
               className={`min-h-10 rounded-lg border px-4 text-sm ${filter === f ? 'border-accent bg-ok-bg' : 'border-line bg-panel text-muted'}`}
             >
-              {f === 'open' ? 'Open' : 'All'}
+              {f === 'needs-review' ? 'Needs review' : f === 'open' ? 'Open' : 'All'}
             </button>
           ))}
         </div>
@@ -65,7 +65,7 @@ export function Incidents() {
             </table>
           </div>
         ) : (
-          <Empty>{filter === 'open' ? 'No open incidents.' : 'No incidents recorded yet.'}</Empty>
+          <Empty>{filter === 'needs-review' ? 'No incidents need review.' : filter === 'open' ? 'No open incidents.' : 'No incidents recorded yet.'}</Empty>
         )}
       </Card>
     </>
@@ -84,8 +84,8 @@ export function IncidentDetail() {
   })
   const add = useMutation({
     mutationFn: (body: { kind: 'ack' | 'note'; text?: string }) => post(`/api/incidents/${id}/notes`, body),
-    onSuccess: () => {
-      setText('')
+    onSuccess: (_, body) => {
+      if (body.kind === 'note') setText('')
       void client.invalidateQueries({ queryKey: ['incident', id] })
       void client.invalidateQueries({ queryKey: ['incidents'] })
     },
@@ -93,6 +93,8 @@ export function IncidentDetail() {
 
   if (!data) return <p className="text-muted">Loading…</p>
   const i = data.incident
+  const acknowledgement = data.notes.find((entry) => entry.kind === 'ack')
+  const notes = data.notes.filter((entry) => entry.kind === 'note' && entry.text.trim())
   const thresholds = (i.source === 'security' ? latest?.snapshot?.config.security : latest?.snapshot?.config.traffic)?.thresholds[i.key]
 
   return (
@@ -109,23 +111,24 @@ export function IncidentDetail() {
             rows={[
               ['Opened', dateTime(i.opened_at)],
               ['Last seen in a snapshot', `${dateTime(i.last_seen)} (${ago((latest?.now ?? i.last_seen) - i.last_seen)})`],
+              ['Acknowledgement', acknowledgement ? dateTime(acknowledgement.created_at) : 'Pending review'],
               ['Peak', withUnit(i.key, i.peak)],
               ['Warning / critical', thresholds ? `${withUnit(i.key, thresholds.warning)} / ${withUnit(i.key, thresholds.critical)}` : 'unknown'],
               ['Recovers below', thresholds ? `${withUnit(i.key, thresholds.recovery)} for ${thresholds.seconds ?? '?'} s` : 'unknown'],
               ['Coverage', i.partial ? 'partial — values may undercount' : 'complete'],
             ]}
           />
-          <Note>Keepwatch observes and alerts only. It does not block. Notes and acknowledgements stay in this portal.</Note>
+          <Note>Acknowledge an incident to clear it from Needs review. The incident stays open until the monitored signal recovers.</Note>
         </Card>
         <Card title="Notes">
-          {data.notes.length ? (
+          {notes.length ? (
             <ul className="flex flex-col gap-2 text-sm">
-              {data.notes.map((n) => (
+              {notes.map((n) => (
                 <li key={n.id} className="rounded-lg border border-line bg-sunken p-3">
                   <span className="text-xs text-muted">
-                    {n.kind === 'ack' ? 'Acknowledged' : 'Note'} · {dateTime(n.created_at)}
+                    {dateTime(n.created_at)}
                   </span>
-                  {n.kind === 'note' && <p className="mt-1 whitespace-pre-wrap">{n.text}</p>}
+                  <p className="mt-1 whitespace-pre-wrap">{n.text}</p>
                 </li>
               ))}
             </ul>
@@ -141,6 +144,7 @@ export function IncidentDetail() {
               className="min-h-20 rounded-lg border border-line bg-sunken p-3"
             />
           </label>
+          {add.isError && <p role="alert" className="text-sm text-warn">Could not save the incident update. Try again.</p>}
           <div className="flex gap-2">
             <button
               type="button"
@@ -152,11 +156,11 @@ export function IncidentDetail() {
             </button>
             <button
               type="button"
-              disabled={add.isPending}
+              disabled={Boolean(acknowledgement) || add.isPending}
               onClick={() => add.mutate({ kind: 'ack' })}
               className="min-h-12 flex-1 rounded-lg bg-accent font-semibold text-accent-ink disabled:opacity-50"
             >
-              Acknowledge
+              {acknowledgement ? 'Acknowledged' : 'Acknowledge'}
             </button>
           </div>
         </Card>

@@ -80,11 +80,15 @@ export function apiApp(
   })
 
   app.get('/incidents', (c) => {
-    const status = c.req.query('status') === 'all' ? 'all' : 'open'
+    const status = c.req.query('status')
+    const where = status === 'all' ? '' : 'WHERE i.closed_at IS NULL'
+    const needsReview = status === 'needs-review'
+      ? "AND NOT EXISTS (SELECT 1 FROM incident_notes n WHERE n.incident_id = i.id AND n.kind = 'ack')"
+      : ''
     const rows = db
       .prepare(
         `SELECT i.*, (SELECT COUNT(*) FROM incident_notes n WHERE n.incident_id = i.id AND n.kind = 'ack') AS acks
-         FROM incidents i ${status === 'open' ? 'WHERE closed_at IS NULL' : ''}
+         FROM incidents i ${where} ${needsReview}
          ORDER BY COALESCE(closed_at, 9e18) DESC, opened_at DESC LIMIT 200`,
       )
       .all()
@@ -96,7 +100,7 @@ export function apiApp(
     const incident = db.prepare('SELECT * FROM incidents WHERE id = ?').get(id)
     if (!incident) return c.json({ error: 'not_found' }, 404)
     const notes = db
-      .prepare('SELECT * FROM incident_notes WHERE incident_id = ? ORDER BY created_at')
+      .prepare('SELECT * FROM incident_notes WHERE incident_id = ? ORDER BY created_at, id')
       .all(id)
     return c.json({ incident, notes })
   })
@@ -108,13 +112,14 @@ export function apiApp(
     const text = typeof body?.text === 'string' ? body.text.trim().slice(0, 2000) : ''
     if (kind === 'note' && !text) return c.json({ error: 'empty' }, 400)
     if (!db.prepare('SELECT id FROM incidents WHERE id = ?').get(id)) return c.json({ error: 'not_found' }, 404)
-    db.prepare('INSERT INTO incident_notes (incident_id, created_at, kind, text) VALUES (?, ?, ?, ?)').run(
-      id,
-      clock(),
-      kind,
-      text || 'Acknowledged',
-    )
-    audit(db, `incident.${kind}`, `#${id}`)
+    const result = db.prepare(
+      `INSERT INTO incident_notes (incident_id, created_at, kind, text)
+       SELECT ?, ?, ?, ?
+       WHERE ? = 'note' OR NOT EXISTS (
+         SELECT 1 FROM incident_notes WHERE incident_id = ? AND kind = 'ack'
+       )`,
+    ).run(id, clock(), kind, kind === 'note' ? text : '', kind, id)
+    if (result.changes) audit(db, `incident.${kind}`, `#${id}`)
     return c.json({ ok: true })
   })
 
