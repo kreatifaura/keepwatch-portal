@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Card, Empty, Note, PageHeader, Stat } from '../components/ui.tsx'
 import { useLatest, type BansView, type PermanentBan, type TemporaryBan } from '../lib/api.ts'
 import { ago, date, dateTime, num } from '../lib/format.ts'
 import type { Status } from '../lib/posture.ts'
+
+const BanMap = lazy(() => import('./BanMap.tsx'))
 
 const PAGE = 100
 const OLD_DATABASE = 45 * 86400
@@ -211,11 +213,22 @@ export function Bans() {
   const now = useNow()
   const [query, setQuery] = useState('')
   const [country, setCountry] = useState('')
+  const [mapOpen, setMapOpen] = useState<boolean | null>(null)
 
   const snapshot = latest?.snapshot
   const host = latest?.hostId ?? snapshot?.host_id ?? 'the monitored host'
+  const view: BansView | undefined = snapshot?.views.bans
+  const permanentCountries = view?.permanent?.countries
+  const temporaryCountries = view?.temporary?.countries
+  const counts = useMemo(() => {
+    const combined = { ...permanentCountries }
+    for (const [code, count] of Object.entries(temporaryCountries ?? {})) {
+      combined[code] = (combined[code] ?? 0) + count
+    }
+    return combined
+  }, [permanentCountries, temporaryCountries])
+
   if (!snapshot) return <Empty>No snapshot received yet.</Empty>
-  const view: BansView | undefined = snapshot.views.bans
   if (!view || view.error || view.state === 'UNKNOWN' || !view.permanent || !view.temporary) {
     return (
       <>
@@ -231,8 +244,6 @@ export function Bans() {
   const permanent = view.permanent
   const temporary = view.temporary
   const stale = view.state === 'STALE'
-  const counts: Record<string, number> = { ...(permanent.countries ?? {}) }
-  for (const [code, n] of Object.entries(temporary.countries ?? {})) counts[code] = (counts[code] ?? 0) + n
   const built = view.geoip?.built_at
   const oldDatabase = built != null && now - built > OLD_DATABASE
   const jails = temporary.jails ?? []
@@ -242,8 +253,19 @@ export function Bans() {
   return (
     <>
       <PageHeader title="Bans" subtitle={`Addresses ${host} blocks. Read-only: change bans on the host.`}>
-        <span className="text-xs text-muted">Collected {ago(view.generated_at != null ? now - view.generated_at : null)}</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-xs text-muted">Collected {ago(view.generated_at != null ? now - view.generated_at : null)}</span>
+          <button type="button" onClick={() => setMapOpen(true)}
+            className="min-h-10 rounded-lg border border-accent px-3 text-sm font-semibold text-accent">
+            View ban map
+          </button>
+        </div>
       </PageHeader>
+      {mapOpen !== null && (
+        <Suspense fallback={<p role="status" className="text-sm text-muted">Loading ban map…</p>}>
+          <BanMap counts={counts} host={host} open={mapOpen} onClose={() => setMapOpen(false)} />
+        </Suspense>
+      )}
 
       {stale && <Note>The ban collector has not reported for over five minutes, so these lists may be out of date.</Note>}
       {view.geoip?.state !== 'AVAILABLE' ? (
